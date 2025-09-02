@@ -1,0 +1,434 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한화 이글스 선수 검색</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ff6b35;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        #searchInput:focus {
+            border-color: #ff6b35;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .search-btn {
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 53, 0.3);
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .result {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .result.success {
+            color: #ff6b35;
+        }
+
+        .result.error {
+            color: #dc3545;
+        }
+
+        .example {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .suggestions {
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .suggestion-item {
+            display: inline-block;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 5px 12px;
+            margin: 3px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-item:hover {
+            background: #ff6b35;
+            color: white;
+            border-color: #ff6b35;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .logo {
+                font-size: 2rem;
+            }
+            
+            .search-btn {
+                padding: 12px 25px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🦅 한화 이글스</div>
+        <div class="subtitle">선수 번호 · 이름 검색</div>
+        
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="번호 또는 이름을 입력하세요 (예: 99, 류현진)" autocomplete="off">
+        </div>
+        
+        <button class="search-btn" onclick="search()">🔍 검색하기</button>
+        <button class="search-btn" onclick="clearSearch()">🗑️ 초기화</button>
+        
+        <div class="result-container">
+            <div id="result" class="result">번호나 이름을 입력하고 검색해보세요!</div>
+        </div>
+        
+        <div class="example">
+            <strong>💡 사용 예시:</strong><br>
+            • 번호 검색: "99" → 류현진<br>
+            • 이름 검색: "류현진" → 99번<br>
+            • 부분 검색: "김" → 김씨 성을 가진 선수들
+        </div>
+        
+        <div class="suggestions" id="suggestions"></div>
+    </div>
+
+    <script>
+        // 한화 이글스 선수 데이터
+        const playersData = {
+            0: "루이스 리베라토",
+            1: "문동주",
+            2: "심우준",
+            3: "안치홍",
+            4: "조한민",
+            5: "윤대경",
+            6: "한경빈",
+            7: "이도윤",
+            8: "노시환",
+            9: "이상혁",
+            10: "이진영",
+            11: "엄상백",
+            12: "허관회",
+            13: "최재훈",
+            14: "김승일",
+            15: "김기중",
+            16: "하주석",
+            17: "권광민",
+            18: "이상규",
+            19: "이충호",
+            20: "이재원",
+            21: "송진우",
+            22: "채은성",
+            23: "정민철",
+            24: "임종찬",
+            25: "김태연",
+            26: "한승혁",
+            27: "이민우",
+            28: "장시환",
+            29: "황준서",
+            30: "코디 폰세",
+            31: "손아섭",
+            32: "장규현",
+            33: "유로결",
+            34: "정이황",
+            35: "장종훈",
+            36: "장민재",
+            37: "김인환",
+            38: "김종수",
+            39: "강재민",
+            40: "장지수",
+            41: "최인호",
+            42: "박상언",
+            43: "정우주",
+            44: "김서현",
+            45: "배민서",
+            46: "이태양",
+            47: "김범수",
+            48: "원종혁",
+            49: "윤산흠",
+            50: "이원석",
+            51: "문현빈",
+            52: "김태균",
+            53: "김민우",
+            54: "송호정",
+            55: "라이언 와이스",
+            56: "김건",
+            57: "이민재",
+            58: "박상원",
+            59: "허인서",
+            60: "이승현",
+            61: "배동현",
+            62: "김도빈",
+            63: "박정현",
+            64: "권민규",
+            65: "정민규",
+            66: "주현상",
+            67: "한지윤",
+            68: "조동욱",
+            69: "신우재",
+            70: "쓰루오카 가즈나리",
+            71: "이대진",
+            72: "박승민",
+            73: "최윤석",
+            74: "김경문",
+            75: "박정진",
+            76: "윤규진",
+            77: "박재상",
+            78: "김남형",
+            79: "양상문",
+            80: "고동진",
+            81: "김성갑",
+            82: "김재걸",
+            83: "김우석",
+            84: "이지풍",
+            85: "정현석",
+            86: "정범모",
+            87: "김민호",
+            88: "양승관",
+            89: "정경배",
+            90: "김정민",
+            91: "추승우",
+            92: "정우람",
+            93: "이성민",
+            94: "최준서",
+            95: "황영묵",
+            97: "유민",
+            98: "배승수",
+            99: "류현진",
+            100: "이기창",
+            101: "양선률",
+            102: "한서구",
+            103: "박성웅",
+            104: "이동영",
+            105: "최원준",
+            106: "이지성",
+            107: "엄상현",
+            108: "엄요셉",
+            109: "최주원",
+            110: "김범준",
+            111: "박부성",
+            112: "김관우",
+            113: "박준영",
+            114: "김예준",
+            115: "민승기",
+            116: "김겸재",
+            117: "노석진",
+            118: "김해찬",
+            119: "박재규",
+            121: "정용직[불펜포수]",
+            126: "김지현[불펜포수]"
+        };
+
+        // 이름으로 번호를 찾기 위한 역방향 매핑
+        const nameToNumber = {};
+        Object.keys(playersData).forEach(number => {
+            nameToNumber[playersData[number]] = parseInt(number);
+        });
+
+        function search() {
+            const input = document.getElementById('searchInput').value.trim();
+            const resultDiv = document.getElementById('result');
+            const suggestionsDiv = document.getElementById('suggestions');
+            
+            if (!input) {
+                resultDiv.innerHTML = '검색어를 입력해주세요!';
+                resultDiv.className = 'result error';
+                suggestionsDiv.innerHTML = '';
+                return;
+            }
+
+            // 숫자인지 확인
+            if (!isNaN(input)) {
+                const number = parseInt(input);
+                if (playersData[number]) {
+                    resultDiv.innerHTML = `${number}번 → <strong>${playersData[number]}</strong>`;
+                    resultDiv.className = 'result success';
+                    suggestionsDiv.innerHTML = '';
+                } else {
+                    resultDiv.innerHTML = `${number}번에 해당하는 선수가 없습니다.`;
+                    resultDiv.className = 'result error';
+                    suggestionsDiv.innerHTML = '';
+                }
+            } else {
+                // 이름으로 검색
+                const exactMatch = nameToNumber[input];
+                if (exactMatch !== undefined) {
+                    resultDiv.innerHTML = `<strong>${input}</strong> → ${exactMatch}번`;
+                    resultDiv.className = 'result success';
+                    suggestionsDiv.innerHTML = '';
+                } else {
+                    // 부분 일치 검색
+                    const matches = [];
+                    Object.keys(nameToNumber).forEach(name => {
+                        if (name.includes(input)) {
+                            matches.push({ name: name, number: nameToNumber[name] });
+                        }
+                    });
+
+                    if (matches.length > 0) {
+                        if (matches.length === 1) {
+                            resultDiv.innerHTML = `<strong>${matches[0].name}</strong> → ${matches[0].number}번`;
+                            resultDiv.className = 'result success';
+                            suggestionsDiv.innerHTML = '';
+                        } else {
+                            resultDiv.innerHTML = `"${input}"이(가) 포함된 선수 ${matches.length}명을 찾았습니다:`;
+                            resultDiv.className = 'result success';
+                            
+                            let suggestionsHtml = '';
+                            matches.forEach(match => {
+                                suggestionsHtml += `<div class="suggestion-item" onclick="selectPlayer('${match.name}')">${match.number}번 ${match.name}</div>`;
+                            });
+                            suggestionsDiv.innerHTML = suggestionsHtml;
+                        }
+                    } else {
+                        resultDiv.innerHTML = `"${input}"에 해당하는 선수가 없습니다.`;
+                        resultDiv.className = 'result error';
+                        suggestionsDiv.innerHTML = '';
+                    }
+                }
+            }
+        }
+
+        function selectPlayer(playerName) {
+            document.getElementById('searchInput').value = playerName;
+            search();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('result').innerHTML = '번호나 이름을 입력하고 검색해보세요!';
+            document.getElementById('result').className = 'result';
+            document.getElementById('suggestions').innerHTML = '';
+        }
+
+        // Enter 키로 검색
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                search();
+            }
+        });
+
+        // 실시간 검색 (입력하는 동안 자동 완성)
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const input = e.target.value.trim();
+            const suggestionsDiv = document.getElementById('suggestions');
+            
+            if (input.length > 0 && isNaN(input)) {
+                const matches = [];
+                Object.keys(nameToNumber).forEach(name => {
+                    if (name.toLowerCase().includes(input.toLowerCase()) && matches.length < 8) {
+                        matches.push({ name: name, number: nameToNumber[name] });
+                    }
+                });
+
+                if (matches.length > 0) {
+                    let suggestionsHtml = '<div style="font-size: 0.8rem; color: #666; margin-bottom: 5px;">💡 추천 검색어:</div>';
+                    matches.forEach(match => {
+                        suggestionsHtml += `<div class="suggestion-item" onclick="selectPlayer('${match.name}')">${match.number}번 ${match.name}</div>`;
+                    });
+                    suggestionsDiv.innerHTML = suggestionsHtml;
+                } else {
+                    suggestionsDiv.innerHTML = '';
+                }
+            } else {
+                suggestionsDiv.innerHTML = '';
+            }
+        });
+    </script>
+</body>
+</html>
